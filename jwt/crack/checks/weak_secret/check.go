@@ -5,6 +5,8 @@ import (
 	_ "embed"
 	"errors"
 
+	"github.com/cerberauth/jwtop/findings"
+
 	"github.com/cerberauth/harnessx"
 	"github.com/cerberauth/harnessx/checkdef"
 	"github.com/cerberauth/jwtop/jwt/crack/checkbase"
@@ -15,7 +17,7 @@ import (
 //go:embed check.yaml
 var checkYAML []byte
 
-var Def = checkdef.MustParseCheckDefYAML("weak_secret", checkYAML)
+var Def = findings.Catalog.MustParseCheckDefYAML("weak_secret", checkYAML)
 
 // Package-var seams so tests can swap in fakes instead of spawning real
 // john/hashcat processes.

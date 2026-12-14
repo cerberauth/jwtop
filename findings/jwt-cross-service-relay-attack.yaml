@@ -1,0 +1,10 @@
+id: "jwt-cross-service-relay-attack"
+name: "Token Cross Service Relay Attack"
+description: "A vulnerability arises when a Token is forged by the same service but doesn't verify the issuer. This can lead to security risks, as it means an attacker could create a forged Token and manipulate the fields or impersonate an user."
+link: "https://www.cerberauth.com/docs/security-testing/vulnerabilities/cwe-20-improper-input-validation/jwt-cross-service-relay-attack/"
+cvss_vector: "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:N/SC:N/SI:N/SA:N"
+cvss_score: 8.6
+cwe_id: "CWE-287"
+capec_id: "CAPEC-633"
+owasp: "API2:2023"
+tags: ["jwt", "authentication", "token-claims"]

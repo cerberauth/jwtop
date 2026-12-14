@@ -15,8 +15,9 @@ import (
 	_ "embed"
 	"time"
 
+	"github.com/cerberauth/jwtop/findings"
+
 	"github.com/cerberauth/harnessx"
-	"github.com/cerberauth/harnessx/checkdef"
 	"github.com/cerberauth/jwtop/jwt/crack/checkbase"
 	"github.com/cerberauth/jwtop/jwt/exploit"
 )
@@ -24,7 +25,7 @@ import (
 //go:embed check.yaml
 var checkYAML []byte
 
-var Def = checkdef.MustParseCheckDefYAML("timestamp_tampering", checkYAML)
+var Def = findings.Catalog.MustParseCheckDefYAML("timestamp_tampering", checkYAML)
 
 // expiredOffset pushes exp an hour into the past. Any value already in the
 // past works; an hour keeps this well clear of clock-skew tolerances some

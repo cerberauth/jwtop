@@ -50,6 +50,8 @@ echo <token> | jwtop crack --url <url>
 | `--other-issuer-token` | Token validement signé émis par un autre émetteur du même fournisseur d'identité, envoyé par `jwt.issuer_not_validated` |
 | `--signing-key` | Chemin ou URL de la clé privée PEM du token, utilisée pour re-signer les tokens aux claims modifiés (les tokens HMAC utilisent le secret cassé) |
 | `--max-token-lifetime` | Durée de vie au-delà de laquelle `jwt.long_lifetime` signale le token (par défaut `24h`) |
+| `--short-circuit` | Ignore les checks dont les vulnérabilités sont déjà trouvées : `off` (par défaut), `shadow` (lance tous les checks et enregistre ceux qui auraient été ignorés) ou `on` |
+| `--budget` | Nombre maximal de requêtes que le scan peut envoyer, en commençant par les checks qui trouvent le plus par requête (`0`, la valeur par défaut, signifie sans limite) |
 
 ## Outils de cracking externes
 
