@@ -1,0 +1,10 @@
+id: "jwt-claim-fuzzing"
+name: "JWT Claim Fuzzing"
+description: "A vulnerability where a server crashes, leaks a stack trace, or otherwise behaves erratically when a JWT claim contains an unexpected type, an oversized string, special characters, or a null value."
+link: "https://www.cerberauth.com/docs/security-testing/vulnerabilities/cwe-20-improper-input-validation/jwt-claim-fuzzing/"
+cvss_vector: "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:L/SC:L/SI:N/SA:N"
+cvss_score: 6.9
+cwe_id: "CWE-20"
+capec_id: "CAPEC-28"
+owasp: "API8:2023"
+tags: ["jwt", "authentication"]

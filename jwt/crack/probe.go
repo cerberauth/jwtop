@@ -100,6 +100,12 @@ type ProbeOptions struct {
 	OtherIssuerToken   string
 	SigningKey         interface{}
 	MaxTokenLifetime   time.Duration
+
+	// ShortCircuit skips checks whose findings are already covered (see
+	// harnessx.WithShortCircuit). Budget caps the requests of the scan (see
+	// harnessx.WithBudget); 0 means no budget.
+	ShortCircuit harnessx.ShortCircuitMode
+	Budget       int
 }
 
 // BuildChecks returns the full jwtop JWT check registry (baseline + every
@@ -115,6 +121,13 @@ func BuildChecks() ([]harnessx.Check, map[harnessx.CheckID]CheckDef) {
 		checks[i].Internal = false
 	}
 	return checks, defs
+}
+
+// ReportChecks returns the checks ProbeAll runs, for the reporters that need
+// their names, findings and cost.
+func ReportChecks() []harnessx.Check {
+	checks, _ := BuildChecks()
+	return checks
 }
 
 func buildChecks() ([]harnessx.Check, map[harnessx.CheckID]CheckDef) {
@@ -141,6 +154,11 @@ func buildChecks() ([]harnessx.Check, map[harnessx.CheckID]CheckDef) {
 		issuernotvalidated.Check,
 		claimremoval.Check,
 		scopenotvalidated.Check,
+	}
+	for i, c := range checks {
+		if c.ID != checkbase.CheckIDBaseline {
+			checks[i] = checkbase.WithObservations(c)
+		}
 	}
 
 	defs := make(map[harnessx.CheckID]CheckDef, len(checks))
@@ -222,9 +240,6 @@ func NewProbeCtx(tokenString string, opts ProbeOptions) (*checkbase.ProbeCtx, er
 // *checkbase.ProbeCtx built by NewProbeCtx from Target.Data.
 func Checks() []harnessx.Check {
 	checks, _ := buildChecks()
-	for i, c := range checks {
-		checks[i] = checkbase.WithObservations(c)
-	}
 	return checks
 }
 
@@ -235,10 +250,11 @@ func ProbeAll(ctx context.Context, tokenString string, opts ProbeOptions) ([]Pro
 	}
 
 	checks, defs := BuildChecks()
+	runOpts := []harnessx.RunOption{harnessx.WithShortCircuit(opts.ShortCircuit), harnessx.WithBudget(opts.Budget)}
 
 	var summary harnessx.ScanSummary
 	if opts.Engine != nil {
-		summary, err = opts.Engine.RunScenario(ctx, harnessx.Target{URL: opts.URL, Data: pctx}, harnessx.Scenario{Checks: checks})
+		summary, err = opts.Engine.RunScenario(ctx, harnessx.Target{URL: opts.URL, Data: pctx}, harnessx.Scenario{Checks: checks}, runOpts...)
 	} else {
 		var engineOpts []harnessx.Option
 		if len(opts.Reporters) > 0 {
@@ -252,7 +268,7 @@ func ProbeAll(ctx context.Context, tokenString string, opts ProbeOptions) ([]Pro
 		if regErr := engine.Register(checks...); regErr != nil {
 			return nil, 0, regErr
 		}
-		summary, err = engine.Run(ctx, harnessx.Target{URL: opts.URL, Data: pctx})
+		summary, err = engine.Run(ctx, harnessx.Target{URL: opts.URL, Data: pctx}, runOpts...)
 	}
 	if err != nil {
 		return nil, 0, err

@@ -11,8 +11,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	algnone "github.com/cerberauth/jwtop/jwt/crack/checks/alg_none"
 	"github.com/cerberauth/jwtop/jwt/crack/checkbase"
+	algnone "github.com/cerberauth/jwtop/jwt/crack/checks/alg_none"
 	"github.com/cerberauth/jwtop/jwt/exploit"
 )
 

@@ -2,6 +2,8 @@ id: "jwt.baseline"
 internal: true
 name: "Baseline"
 description: "Sends the original token to establish a baseline HTTP status code."
-link: ""
 tags: []
 depends_on: []
+cost:
+  requests: 1
+  weight: light

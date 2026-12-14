@@ -4,8 +4,9 @@ import (
 	"context"
 	_ "embed"
 
+	"github.com/cerberauth/jwtop/findings"
+
 	"github.com/cerberauth/harnessx"
-	"github.com/cerberauth/harnessx/checkdef"
 	"github.com/cerberauth/jwtop/jwt/crack/checkbase"
 	"github.com/cerberauth/jwtop/jwt/exploit"
 )
@@ -13,7 +14,7 @@ import (
 //go:embed check.yaml
 var checkYAML []byte
 
-var Def = checkdef.MustParseCheckDefYAML("hmac_confusion", checkYAML)
+var Def = findings.Catalog.MustParseCheckDefYAML("hmac_confusion", checkYAML)
 
 var Check = checkbase.NewTokenCheck(Def,
 	harnessx.SkipWhen(func(_ context.Context, target harnessx.Target, _ harnessx.ResultStore) string {

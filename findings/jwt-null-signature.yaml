@@ -1,0 +1,10 @@
+id: "jwt-null-signature"
+name: "JWT Null Signature"
+description: "JWT Null Signature vulnerability occurs when a JSON Web Token (JWT) lacks a signature part, allowing attackers to manipulate the token's content."
+link: "https://www.cerberauth.com/docs/security-testing/vulnerabilities/cwe-310-cryptographic-issues/jwt-null-signature/"
+cvss_vector: "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:N/SC:N/SI:N/SA:N"
+cvss_score: 9.3
+cwe_id: "CWE-345"
+capec_id: "CAPEC-475"
+owasp: "API2:2023"
+tags: ["jwt", "authentication", "signature-verification"]

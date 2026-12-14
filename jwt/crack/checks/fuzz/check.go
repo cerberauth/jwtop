@@ -12,6 +12,8 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/cerberauth/jwtop/findings"
+
 	"github.com/cerberauth/harnessx"
 	"github.com/cerberauth/harnessx/checkdef"
 	"github.com/cerberauth/harnessx/probe"
@@ -23,7 +25,7 @@ import (
 //go:embed check.yaml
 var checkYAML []byte
 
-var Def = checkdef.MustParseCheckDefYAML("fuzz", checkYAML)
+var Def = findings.Catalog.MustParseCheckDefYAML("fuzz", checkYAML)
 
 // maxFindings caps how many divergent mutations are listed in Extra, so a
 // badly broken target doesn't blow up the report with hundreds of lines.

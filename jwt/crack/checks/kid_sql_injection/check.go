@@ -4,6 +4,8 @@ import (
 	"context"
 	_ "embed"
 
+	"github.com/cerberauth/jwtop/findings"
+
 	"github.com/cerberauth/harnessx"
 	"github.com/cerberauth/harnessx/checkdef"
 	"github.com/cerberauth/jwtop/jwt/crack/checkbase"
@@ -13,7 +15,7 @@ import (
 //go:embed check.yaml
 var checkYAML []byte
 
-var Def = checkdef.MustParseCheckDefYAML("kid_sql_injection", checkYAML)
+var Def = findings.Catalog.MustParseCheckDefYAML("kid_sql_injection", checkYAML)
 
 // kidSQLTables returns the table-name candidates to try, in order of
 // precedence: pctx.KidSQLTables when set, else the deprecated single-value
