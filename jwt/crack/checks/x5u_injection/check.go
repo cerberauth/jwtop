@@ -4,6 +4,8 @@ import (
 	"context"
 	_ "embed"
 
+	"github.com/cerberauth/jwtop/findings"
+
 	"github.com/cerberauth/harnessx"
 	"github.com/cerberauth/harnessx/checkdef"
 	jwtpkg "github.com/cerberauth/jwtop/jwt"
@@ -14,7 +16,7 @@ import (
 //go:embed check.yaml
 var checkYAML []byte
 
-var Def = checkdef.MustParseCheckDefYAML("x5u_injection", checkYAML)
+var Def = findings.Catalog.MustParseCheckDefYAML("x5u_injection", checkYAML)
 
 var Check = checkdef.NewCheck(Def, run, checkdef.WithSkip(harnessx.SkipWhen(skip)))
 

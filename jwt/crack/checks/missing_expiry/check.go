@@ -4,6 +4,8 @@ import (
 	"context"
 	_ "embed"
 
+	"github.com/cerberauth/jwtop/findings"
+
 	"github.com/cerberauth/harnessx"
 	"github.com/cerberauth/harnessx/checkdef"
 	"github.com/cerberauth/jwtop/jwt/crack/checkbase"
@@ -12,7 +14,7 @@ import (
 //go:embed check.yaml
 var checkYAML []byte
 
-var Def = checkdef.MustParseCheckDefYAML("missing_expiry", checkYAML)
+var Def = findings.Catalog.MustParseCheckDefYAML("missing_expiry", checkYAML)
 
 var Check = checkdef.NewCheck(Def, func(_ context.Context, target harnessx.Target, _ harnessx.ResultStore) (harnessx.Result, error) {
 	pctx := target.Data.(*checkbase.ProbeCtx)

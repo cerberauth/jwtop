@@ -3,8 +3,8 @@ module github.com/cerberauth/jwtop
 go 1.27.0
 
 require (
-	github.com/cerberauth/harnessx v0.6.0
-	github.com/cerberauth/x v0.0.0-20261115155959-c025fc3e303d
+	github.com/cerberauth/harnessx v0.6.1-0.20261214115628-b778c5d799dd
+	github.com/cerberauth/x v0.0.0-20261214120324-d6bb9ff69dac
 	github.com/getargvio/argvio-go v0.6.0
 	github.com/golang-jwt/jwt/v5 v5.3.1
 	github.com/iancoleman/orderedmap v0.3.0

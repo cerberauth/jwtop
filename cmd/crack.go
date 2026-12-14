@@ -41,6 +41,8 @@ var (
 	crackOtherIssToken  string
 	crackSigningKey     string
 	crackMaxLifetime    time.Duration
+	crackShortCircuit   string
+	crackBudget         int
 )
 
 var crackOtelName = "github.com/cerberauth/jwtop/cmd/crack"
@@ -164,18 +166,24 @@ Use only against systems you own or have explicit written permission to test.`,
 			return err
 		}
 
+		switch harnessx.ShortCircuitMode(crackShortCircuit) {
+		case harnessx.ShortCircuitOff, harnessx.ShortCircuitShadow, harnessx.ShortCircuitOn:
+		default:
+			return fmt.Errorf("invalid --short-circuit %q: want off, shadow or on", crackShortCircuit)
+		}
+
 		reportxReporter := harnessreport.New(ctx, harnessreport.Config{
 			ToolName:        name,
 			ToolVersion:     toolVersion,
 			Title:           "JWT Security Scan",
 			Sinks:           sinks,
-			CheckDefs:       crack.CheckDefs(),
+			Checks:          crack.ReportChecks(),
 			BaselineCheckID: crack.BaselineCheckID,
 			ShowAllFindings: showAllFindings,
 		})
 
 		metricsReporter := scanmetrics.New(ctx, scanmetrics.Config{
-			CheckDefs:       crack.CheckDefs(),
+			Checks:          crack.ReportChecks(),
 			BaselineCheckID: crack.BaselineCheckID,
 		})
 
@@ -200,6 +208,8 @@ Use only against systems you own or have explicit written permission to test.`,
 			OtherIssuerToken:   crackOtherIssToken,
 			SigningKey:         signingKey,
 			MaxTokenLifetime:   crackMaxLifetime,
+			ShortCircuit:       harnessx.ShortCircuitMode(crackShortCircuit),
+			Budget:             crackBudget,
 			TokenLocation: crack.TokenLocation{
 				In:     crackTokenIn,
 				Name:   crackTokenName,
@@ -256,6 +266,8 @@ func init() {
 	crackCmd.Flags().StringVar(&crackOtherIssToken, "other-issuer-token", "", "Validly signed token issued by another issuer of the same identity provider, sent by the issuer_not_validated check")
 	crackCmd.Flags().StringVar(&crackSigningKey, "signing-key", "", "Path or URL to the PEM private key matching the token, used to re-sign tokens with modified claims (HMAC tokens use the cracked secret)")
 	crackCmd.Flags().DurationVar(&crackMaxLifetime, "max-token-lifetime", checkbase.DefaultMaxTokenLifetime, "Token lifetime above which the long_lifetime check reports the token")
+	crackCmd.Flags().StringVar(&crackShortCircuit, "short-circuit", string(harnessx.ShortCircuitOff), "Skip checks whose findings are already found: off, shadow (run everything and record what would be skipped) or on")
+	crackCmd.Flags().IntVar(&crackBudget, "budget", 0, "Maximum number of requests the scan may send, cheapest and most useful checks first (0: no limit)")
 	registerExternalToolFlags(crackCmd, &crackExternalTools)
 	cobrareportx.RegisterFormatFlags(crackCmd)
 	cobrareportx.RegisterTransportFlags(crackCmd)
