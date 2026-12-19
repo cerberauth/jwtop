@@ -243,6 +243,16 @@ func Checks() []harnessx.Check {
 	return checks
 }
 
+// NewEngine returns a harnessx engine with the checks ProbeAll runs registered.
+func NewEngine(opts ...harnessx.Option) (*harnessx.Engine, error) {
+	checks, _ := BuildChecks()
+	engine := harnessx.New(opts...)
+	if err := engine.Register(checks...); err != nil {
+		return nil, err
+	}
+	return engine, nil
+}
+
 func ProbeAll(ctx context.Context, tokenString string, opts ProbeOptions) ([]ProbeResult, int, error) {
 	pctx, err := NewProbeCtx(tokenString, opts)
 	if err != nil {
@@ -264,9 +274,9 @@ func ProbeAll(ctx context.Context, tokenString string, opts ProbeOptions) ([]Pro
 			}
 			engineOpts = append(engineOpts, harnessx.WithReporters(reporters...))
 		}
-		engine := harnessx.New(engineOpts...)
-		if regErr := engine.Register(checks...); regErr != nil {
-			return nil, 0, regErr
+		engine, engineErr := NewEngine(engineOpts...)
+		if engineErr != nil {
+			return nil, 0, engineErr
 		}
 		summary, err = engine.Run(ctx, harnessx.Target{URL: opts.URL, Data: pctx}, runOpts...)
 	}

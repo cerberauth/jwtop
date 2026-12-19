@@ -111,6 +111,7 @@ Commands:
   sign      Re-sign an existing JWT
   crack     Probe a server for JWT vulnerabilities
   exploit   Apply a known exploit to a JWT
+  catalog   Browse the checks and findings offline
   version   Print version information
 ```
 
@@ -629,6 +630,19 @@ jwtop exploit x5uinjection $TOKEN --key /path/to/private.pem --url https://attac
 | `--alg` | Signing algorithm for the generated key pair (default `RS256`) |
 | `--key` | Path or URL to PEM private key file (overrides generating a new key pair) |
 | `--url` | Attacker-controlled URL serving a PEM certificate with the matching public key (required) |
+
+---
+
+### catalog
+
+Browse the checks `crack` runs and the findings they report (severity, CVSS 4.0 vector, CWE, CAPEC, OWASP, implications, dependencies) without network access. On a terminal it opens an interactive browser (`tab` switches tabs, `/` filters, `1`-`9` follow links, `b` goes back).
+
+```bash
+jwtop catalog
+jwtop catalog findings --min-cvss 9
+jwtop catalog checks --cwe CWE-345 --json
+jwtop catalog show jwt-kid-injection
+```
 
 ---
 
