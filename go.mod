@@ -6,7 +6,7 @@ require (
 	github.com/cerberauth/harnessx v0.7.1
 	github.com/cerberauth/x v0.0.0-20261219231924-a188a8b0cb32
 	github.com/getargvio/argvio-go v0.7.0
-	github.com/golang-jwt/jwt/v5 v5.3.1
+	github.com/golang-jwt/jwt/v5 v5.4.0
 	github.com/iancoleman/orderedmap v0.3.0
 	github.com/spf13/cobra v1.10.2
 	github.com/stretchr/testify v1.12.1
