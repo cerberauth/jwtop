@@ -4,8 +4,9 @@ import (
 	"context"
 	_ "embed"
 
+	"github.com/cerberauth/jwtop/findings"
+
 	"github.com/cerberauth/harnessx"
-	"github.com/cerberauth/harnessx/checkdef"
 	jwtpkg "github.com/cerberauth/jwtop/jwt"
 	"github.com/cerberauth/jwtop/jwt/crack/checkbase"
 	"github.com/cerberauth/jwtop/jwt/exploit"
@@ -14,7 +15,7 @@ import (
 //go:embed check.yaml
 var checkYAML []byte
 
-var Def = checkdef.MustParseCheckDefYAML("jwk_injection", checkYAML)
+var Def = findings.Catalog.MustParseCheckDefYAML("jwk_injection", checkYAML)
 
 var Check = checkbase.NewTokenCheck(Def,
 	harnessx.SkipWhen(func(_ context.Context, target harnessx.Target, _ harnessx.ResultStore) string {

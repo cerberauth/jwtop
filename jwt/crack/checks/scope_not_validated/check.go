@@ -5,6 +5,8 @@ import (
 	_ "embed"
 	"net/http"
 
+	"github.com/cerberauth/jwtop/findings"
+
 	"github.com/cerberauth/harnessx"
 	"github.com/cerberauth/harnessx/checkdef"
 	"github.com/cerberauth/jwtop/jwt/crack/checkbase"
@@ -14,7 +16,7 @@ import (
 //go:embed check.yaml
 var checkYAML []byte
 
-var Def = checkdef.MustParseCheckDefYAML("scope_not_validated", checkYAML)
+var Def = findings.Catalog.MustParseCheckDefYAML("scope_not_validated", checkYAML)
 
 var ScopeClaims = []string{"scope", "scp", "roles", "role", "groups", "permissions", "authorities"}
 

@@ -1,0 +1,10 @@
+id: "jwt-alg-none"
+name: "JWT None Algorithm"
+description: "Accepting the \"none\" algorithm in a JSON Web Token (JWT) occurs when a JWT is signed with the \"none\" algorithm, it means there is no signature, making it easy for attackers to tamper with the token's content without detection."
+link: "https://www.cerberauth.com/docs/security-testing/vulnerabilities/cwe-345-insufficient-verification-of-data-authenticity/jwt-alg-none/"
+cvss_vector: "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:N/SC:N/SI:N/SA:N"
+cvss_score: 9.3
+cwe_id: "CWE-345"
+capec_id: "CAPEC-475"
+owasp: "API2:2023"
+tags: ["jwt", "authentication", "signature-verification"]
