@@ -171,76 +171,106 @@ jobs:
       matrix:
         include:
           - challenge: "jwt-alg-none-bypass"
+            finding: "jwt-alg-none"
             vulnerable: true
           - challenge: "jwt-alg-none-bypass"
+            finding: "jwt-alg-none"
             vulnerable: false
           - challenge: "jwt-blank-secret"
+            finding: "jwt-blank-secret"
             vulnerable: true
           - challenge: "jwt-blank-secret"
+            finding: "jwt-blank-secret"
             vulnerable: false
           - challenge: "jwt-claim-oversized-value"
+            finding: "jwt-claim-fuzzing"
             vulnerable: true
             crack_args: "--fuzz --secret s3cr3t-dev-key"
           - challenge: "jwt-claim-oversized-value"
+            finding: "jwt-claim-fuzzing"
             vulnerable: false
             crack_args: "--fuzz --secret s3cr3t-dev-key"
           - challenge: "jwt-claim-special-chars"
+            finding: "jwt-claim-fuzzing"
             vulnerable: true
             crack_args: "--fuzz --secret s3cr3t-dev-key"
           - challenge: "jwt-claim-special-chars"
+            finding: "jwt-claim-fuzzing"
             vulnerable: false
             crack_args: "--fuzz --secret s3cr3t-dev-key"
           - challenge: "jwt-claim-type-confusion"
+            finding: "jwt-claim-fuzzing"
             vulnerable: true
             crack_args: "--fuzz --secret s3cr3t-dev-key"
           - challenge: "jwt-claim-type-confusion"
+            finding: "jwt-claim-fuzzing"
             vulnerable: false
             crack_args: "--fuzz --secret s3cr3t-dev-key"
           - challenge: "jwt-jku-header-injection"
+            finding: "jwt-jku-injection"
             vulnerable: true
           - challenge: "jwt-jku-header-injection"
+            finding: "jwt-jku-injection"
             vulnerable: false
           - challenge: "jwt-jwk-header-injection"
+            finding: "jwt-jwk-injection"
             vulnerable: true
           - challenge: "jwt-jwk-header-injection"
+            finding: "jwt-jwk-injection"
             vulnerable: false
           - challenge: "jwt-kid-path-traversal"
+            finding: "jwt-kid-injection"
             vulnerable: true
             crack_args: "--kid-path /dev/null"
           - challenge: "jwt-kid-path-traversal"
+            finding: "jwt-kid-injection"
             vulnerable: false
             crack_args: "--kid-path /dev/null"
           - challenge: "jwt-kid-sql-injection"
+            finding: "jwt-kid-injection"
             vulnerable: true
             crack_args: "--kid-sql-table keys"
           - challenge: "jwt-kid-sql-injection"
+            finding: "jwt-kid-injection"
             vulnerable: false
             crack_args: "--kid-sql-table keys"
           - challenge: "jwt-not-verified"
+            finding: "jwt-not-verified"
             vulnerable: true
           - challenge: "jwt-not-verified"
+            finding: "jwt-not-verified"
             vulnerable: false
           - challenge: "jwt-null-signature"
+            finding: "jwt-null-signature"
             vulnerable: true
           - challenge: "jwt-null-signature"
+            finding: "jwt-null-signature"
             vulnerable: false
           - challenge: "jwt-psychic-signature"
+            finding: "jwt-psychic-signature"
             vulnerable: true
           - challenge: "jwt-psychic-signature"
+            finding: "jwt-psychic-signature"
             vulnerable: false
           - challenge: "jwt-timestamp-tampering"
+            finding: "jwt-timestamp-tampering"
             vulnerable: true
             crack_args: "--secret s3cr3t-dev-key"
           - challenge: "jwt-timestamp-tampering"
+            finding: "jwt-timestamp-tampering"
             vulnerable: false
             crack_args: "--secret s3cr3t-dev-key"
           - challenge: "jwt-weak-hmac-secret"
+            finding: "jwt-weak-secret"
             vulnerable: true
           - challenge: "jwt-weak-hmac-secret"
+            finding: "jwt-weak-secret"
             vulnerable: false
           - challenge: "jwt-x5c-x5u-header-injection"
+            finding: "jwt-x5c-injection|jwt-x5u-injection"
             vulnerable: true
           - challenge: "jwt-x5c-x5u-header-injection"
+            finding: "jwt-x5c-injection|jwt-x5u-injection"
             vulnerable: false
 
     steps:
@@ -275,11 +305,10 @@ jobs:
 
       - name: Check crack result
         run: |
-          if [ "${{ matrix.challenge }}" = "jwt-weak-hmac-secret" ]; then
-            relevant=$(jq '[.findings[]] | length' crack-report.json)
-          else
-            relevant=$(jq '[.findings[] | select(.id != "Weak Secret")] | length' crack-report.json)
-          fi
+          # Only count findings for the check this challenge targets: the
+          # challenge servers also trip unrelated checks (weak secret, claim
+          # validation, ...) that are not what this scan asserts on.
+          relevant=$(jq --arg re '^(${{ matrix.finding }})$' '[.findings[] | select((.extra.finding_id // "") | test($re))] | length' crack-report.json)
 
           if [ "${{ matrix.vulnerable }}" = "true" ]; then
             if [ "$relevant" -eq 0 ]; then
@@ -288,7 +317,7 @@ jobs:
           else
             if [ "$relevant" -gt 0 ]; then
               echo "::error::Exploit unexpectedly found for ${{ matrix.challenge }} in fixed (non-vulnerable) mode"
-              jq '.findings[] | .id' crack-report.json
+              jq '.findings[] | .extra.finding_id' crack-report.json
               exit 1
             fi
             echo "No exploit found for ${{ matrix.challenge }} (fixed mode, as expected)"
