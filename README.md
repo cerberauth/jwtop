@@ -93,7 +93,23 @@ docker run --rm -v "$(pwd)":/data ghcr.io/cerberauth/jwtop \
 
 See the [Docker guide](https://www.cerberauth.com/docs/security-testing/jwtop/docker/) for Compose usage, network joining to probe a co-located server, and building the dev image from source.
 
-> `--john`/`--hashcat` (see [External cracking tools](#external-cracking-tools-john--hashcat)) need the respective binaries on the host and don't work inside this distroless image — run jwtop outside Docker, or build a custom image with them installed, to use those flags.
+### `:hashcat` / `:john` image tags
+
+The default image is `distroless` — no shell, no package manager — so `--john`/`--hashcat` (see [External cracking tools](#external-cracking-tools-john--hashcat)) can't run inside it. Two extra tags carry each tool preinstalled instead:
+
+```sh
+# hashcat + a CPU OpenCL runtime, on PATH
+docker run --rm -v "$(pwd)":/data ghcr.io/cerberauth/jwtop:hashcat \
+  crack $TOKEN --wordlist /data/secrets.txt --hashcat
+
+# john-the-ripper (the "jumbo" build, with the HMAC-SHA* formats), on PATH
+docker run --rm -v "$(pwd)":/data ghcr.io/cerberauth/jwtop:john \
+  crack $TOKEN --wordlist /data/secrets.txt --john
+```
+
+Published for both `cerberauth/jwtop` and `ghcr.io/cerberauth/jwtop`, for `linux/amd64`, `linux/arm64`, and `linux/arm/v7`, alongside version-pinned equivalents (`vX.Y.Z-hashcat`, `vX-hashcat`, and the `-john` equivalents).
+
+> `--john`/`--hashcat` (see [External cracking tools](#external-cracking-tools-john--hashcat)) need the respective binaries, which the default distroless image doesn't have — use the `:hashcat` or `:john` image tags instead, or run jwtop outside Docker.
 
 ---
 
@@ -455,7 +471,7 @@ jwtop crack $TOKEN --wordlist /path/to/rockyou.txt --hashcat-path /opt/hashcat/h
 
 - jwtop auto-detects whether `john`/`hashcat` are installed on `PATH` and, if a tool is available but neither its bool flag nor its `-path` flag was passed, prints `[i] john detected on PATH — pass --john (or --john-path) ...` (or the hashcat equivalent) to stderr.
 - If a tool is enabled but doesn't finish before `--crack-timeout`, it's stopped and jwtop prints `[!] <tool> timed out after <duration> without finding the secret — try a larger --crack-timeout or a smaller wordlist` rather than silently reporting "not found".
-- **Docker**: the published image is `distroless` (no shell, no package manager), so `--john`/`--hashcat` cannot work inside it — run jwtop on the host, or build a custom image with these tools installed, to use them.
+- **Docker**: the default published image is `distroless` (no shell, no package manager), so `--john`/`--hashcat` cannot work inside it. Use the `:hashcat` or `:john` image tags instead (see [`:hashcat` / `:john` image tags](#hashcat--john-image-tags) above), or run jwtop on the host.
 - **Installing the tools** (Debian/Ubuntu):
   ```sh
   # hashcat + a CPU OpenCL runtime (hashcat errors "No devices found" without

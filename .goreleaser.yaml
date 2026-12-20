@@ -275,6 +275,62 @@ dockers_v2:
       - linux/arm64
       - linux/arm/v7
 
+  - id: jwtop-dockerhub-hashcat
+    dockerfile: .docker/Dockerfile-hashcat
+    images:
+      - "cerberauth/jwtop"
+    tags:
+      - "{{ .Tag }}-hashcat"
+      - "v{{ .Major }}-hashcat"
+      - "v{{ .Major }}.{{ .Minor }}-hashcat"
+      - "hashcat"
+    platforms:
+      - linux/amd64
+      - linux/arm64
+      - linux/arm/v7
+
+  - id: jwtop-ghcr-hashcat
+    dockerfile: .docker/Dockerfile-hashcat
+    images:
+      - "ghcr.io/cerberauth/jwtop"
+    tags:
+      - "{{ .Tag }}-hashcat"
+      - "v{{ .Major }}-hashcat"
+      - "v{{ .Major }}.{{ .Minor }}-hashcat"
+      - "hashcat"
+    platforms:
+      - linux/amd64
+      - linux/arm64
+      - linux/arm/v7
+
+  - id: jwtop-dockerhub-john
+    dockerfile: .docker/Dockerfile-john
+    images:
+      - "cerberauth/jwtop"
+    tags:
+      - "{{ .Tag }}-john"
+      - "v{{ .Major }}-john"
+      - "v{{ .Major }}.{{ .Minor }}-john"
+      - "john"
+    platforms:
+      - linux/amd64
+      - linux/arm64
+      - linux/arm/v7
+
+  - id: jwtop-ghcr-john
+    dockerfile: .docker/Dockerfile-john
+    images:
+      - "ghcr.io/cerberauth/jwtop"
+    tags:
+      - "{{ .Tag }}-john"
+      - "v{{ .Major }}-john"
+      - "v{{ .Major }}.{{ .Minor }}-john"
+      - "john"
+    platforms:
+      - linux/amd64
+      - linux/arm64
+      - linux/arm/v7
+
 docker_signs:
   - cmd: cosign
     artifacts: manifests
