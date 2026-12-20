@@ -1,0 +1,52 @@
+FROM debian:trixie-slim AS hashcat-builder
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends hashcat pocl-opencl-icd ocl-icd-libopencl1 \
+    && rm -rf /var/lib/apt/lists/*
+
+SHELL ["/bin/bash", "-c"]
+
+RUN set -eux; \
+    libdir="$(dirname "$(ldd /usr/bin/hashcat | awk '/libc\.so\.6/ {print $3; exit}')")"; \
+    outlib="/out/usr/lib/$(basename "$libdir")"; \
+    mkdir -p /out/usr/bin /out/usr/lib/hashcat /out/usr/share/hashcat \
+        /out/usr/share/pocl /out/etc/OpenCL/vendors "$outlib/pocl"; \
+    cp /usr/bin/hashcat /out/usr/bin/hashcat; \
+    cp -a /usr/lib/hashcat/. /out/usr/lib/hashcat/; \
+    cp -a /usr/share/hashcat/. /out/usr/share/hashcat/; \
+    cp -a /usr/share/pocl/. /out/usr/share/pocl/; \
+    echo "libpocl.so.2" > /out/etc/OpenCL/vendors/pocl.icd; \
+    cp -a "$libdir/pocl/." "$outlib/pocl/"; \
+    cp "$libdir/libOpenCL.so.1" "$outlib/"; \
+    cp "$libdir/libpocl.so.2" "$outlib/"; \
+    declare -A seen; \
+    queue=(/usr/bin/hashcat "$libdir/libOpenCL.so.1" "$libdir/libpocl.so.2" "$outlib"/pocl/*.so); \
+    while [ "${#queue[@]}" -gt 0 ]; do \
+        f="${queue[0]}"; queue=("${queue[@]:1}"); \
+        [ -n "${seen[$f]:-}" ] && continue; \
+        seen[$f]=1; \
+        while IFS= read -r dep; do \
+            [ -n "$dep" ] && queue+=("$dep"); \
+        done < <(ldd "$f" 2>/dev/null | grep "=>" | sed -nE 's#.*=> (/[^ ]+).*#\1#p'); \
+    done; \
+    for f in "${!seen[@]}"; do \
+        case "$f" in \
+            "$libdir"/*) cp -L "$f" "$outlib/$(basename "$f")" ;; \
+        esac; \
+    done; \
+    find /out -type f -exec chmod a+r {} \; ; \
+    chmod a+rx /out/usr/bin/hashcat
+
+FROM gcr.io/distroless/cc-debian13:nonroot
+
+ARG TARGETOS
+ARG TARGETARCH
+ARG TARGETVARIANT
+
+COPY --from=hashcat-builder /out/ /
+
+COPY --chown=nonroot:nonroot ${TARGETOS}/${TARGETARCH}${TARGETVARIANT:+/$TARGETVARIANT}/jwtop /usr/bin/jwtop
+
+ENV HOME=/home/nonroot
+
+ENTRYPOINT ["/usr/bin/jwtop"]

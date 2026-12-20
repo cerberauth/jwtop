@@ -1,0 +1,52 @@
+FROM debian:trixie-slim AS john-builder
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        git ca-certificates build-essential libssl-dev zlib1g-dev pkg-config \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN git clone --depth 1 --branch bleeding-jumbo https://github.com/openwall/john.git /usr/src/john
+
+WORKDIR /usr/src/john/src
+RUN ./configure && make -s clean && make -sj"$(nproc)"
+
+SHELL ["/bin/bash", "-c"]
+
+RUN set -eux; \
+    libdir="$(dirname "$(ldd /usr/src/john/run/john | awk '/libc\.so\.6/ {print $3; exit}')")"; \
+    outlib="/out/usr/lib/$(basename "$libdir")"; \
+    mkdir -p /out/opt "$outlib"; \
+    cp -a /usr/src/john/run /out/opt/john; \
+    declare -A seen; \
+    queue=(/usr/src/john/run/john); \
+    while [ "${#queue[@]}" -gt 0 ]; do \
+        f="${queue[0]}"; queue=("${queue[@]:1}"); \
+        [ -n "${seen[$f]:-}" ] && continue; \
+        seen[$f]=1; \
+        while IFS= read -r dep; do \
+            [ -n "$dep" ] && queue+=("$dep"); \
+        done < <(ldd "$f" 2>/dev/null | grep "=>" | sed -nE 's#.*=> (/[^ ]+).*#\1#p'); \
+    done; \
+    for f in "${!seen[@]}"; do \
+        case "$f" in \
+            "$libdir"/*) cp -L "$f" "$outlib/$(basename "$f")" ;; \
+        esac; \
+    done; \
+    find /out -type f -exec chmod a+r {} \; ; \
+    chmod a+rx /out/opt/john/john
+
+FROM gcr.io/distroless/cc-debian13:nonroot
+
+ARG TARGETOS
+ARG TARGETARCH
+ARG TARGETVARIANT
+
+COPY --from=john-builder /out/ /
+
+ENV PATH="/opt/john:${PATH}"
+
+COPY --chown=nonroot:nonroot ${TARGETOS}/${TARGETARCH}${TARGETVARIANT:+/$TARGETVARIANT}/jwtop /usr/bin/jwtop
+
+ENV HOME=/home/nonroot
+
+ENTRYPOINT ["/usr/bin/jwtop"]
