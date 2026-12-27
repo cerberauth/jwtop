@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="https://www.cerberauth.com/logos/jwtop.png" height="150" alt="jwtop logo">
+
 # JWTop
 
 **A fast, developer-friendly JWT operations toolkit — decode, verify, create, sign, crack, and exploit JSON Web Tokens.**
