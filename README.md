@@ -91,7 +91,7 @@ docker run --rm -v "$(pwd)":/data ghcr.io/cerberauth/jwtop \
   crack $TOKEN --url https://api.example.com/protected --wordlist /data/secrets.txt
 ```
 
-See the [Docker guide](https://www.cerberauth.com/docs/security-testing/jwtop/docker/) for Compose usage, network joining to probe a co-located server, and building the dev image from source.
+See the [Docker guide](https://www.cerberauth.com/docs/jwtop/docker/) for Compose usage, network joining to probe a co-located server, and building the dev image from source.
 
 ### `:hashcat` / `:john` image tags
 
@@ -887,7 +887,7 @@ for _, r := range results {
 
 #### Embedding the checks
 
-`crack.Checks()` is jwtop's [harnessx check pack](https://www.cerberauth.com/docs/libraries/harnessx/guides/check-packs/): `jwt.*` IDs, an internal `jwt.baseline`, findings reported as observations. Register it in another harnessx engine with `harnessx/embed`, building the pack context with `crack.NewProbeCtx`:
+`crack.Checks()` is jwtop's [harnessx check pack](https://www.cerberauth.com/docs/harnessx/guides/check-packs/): `jwt.*` IDs, an internal `jwt.baseline`, findings reported as observations. Register it in another harnessx engine with `harnessx/embed`, building the pack context with `crack.NewProbeCtx`:
 
 ```go
 checks, err := embed.Checks(crack.Checks(), embed.Options{
