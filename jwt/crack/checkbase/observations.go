@@ -41,6 +41,9 @@ func observe(c harnessx.Check, r harnessx.Result) harnessx.Result {
 		Title:       title,
 		Description: c.Description,
 		Evidence:    pr.Payload,
+		Confidence:  pr.Confidence,
+		Exchange:    pr.Exchange,
+		Baseline:    pr.Baseline,
 	}
 	if pr.Status != 0 || pr.Extra != "" {
 		obs.Metadata = map[string]string{}

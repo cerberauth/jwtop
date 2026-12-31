@@ -6,6 +6,7 @@ tags:
 depends_on:
   - jwt.baseline
 findings: ["jwt-blank-secret"]
+confidence: confirmed
 cost:
   requests: 0
   weight: light

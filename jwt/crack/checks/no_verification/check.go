@@ -3,6 +3,7 @@ package noverification
 import (
 	"context"
 	_ "embed"
+	"net/http"
 
 	"github.com/cerberauth/jwtop/findings"
 
@@ -24,6 +25,19 @@ var Check = checkdef.NewCheck(Def,
 			Payload:    pctx.InvalidToken,
 			Status:     baseline.StatusCode,
 			Vulnerable: baseline.StatusCode < 300,
+		}
+		if pr.Vulnerable {
+			pr.Exchange, _ = baseline.Data.(*harnessx.Exchange)
+		}
+		// a second request rules out a transient success
+		if pctx := target.Data.(*checkbase.ProbeCtx); pr.Vulnerable && pr.Exchange != nil {
+			again, _, err := checkbase.Capture(ctx, pctx.Probe, target.URL, pctx.InvalidToken, pctx.TokenLocation, pctx.NewRequest)
+			switch {
+			case err != nil || again.StatusCode == http.StatusTooManyRequests:
+				pr.Confidence = harnessx.ConfidenceFirm
+			case again.StatusCode >= 300:
+				pr.Vulnerable, pr.Exchange = false, nil
+			}
 		}
 		return harnessx.DataResult(pr), nil
 	},

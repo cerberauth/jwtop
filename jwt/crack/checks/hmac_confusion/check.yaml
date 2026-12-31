@@ -7,6 +7,7 @@ tags:
 depends_on:
   - jwt.baseline
 findings: ["jwt-algorithm-confusion"]
+confidence: confirmed
 cost:
   requests: 1
   weight: light

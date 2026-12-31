@@ -5,6 +5,7 @@ tags: []
 depends_on:
   - jwt.baseline
 findings: ["jwt-not-verified"]
+confidence: confirmed
 cost:
   requests: 1
   weight: light
