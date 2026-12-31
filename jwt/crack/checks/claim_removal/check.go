@@ -21,6 +21,14 @@ const VariantAll = "all"
 
 var RegisteredClaims = []string{"iss", "aud", "sub", "exp", "nbf", "iat"}
 
+// claimConfidence lowers the removal of claims a server can accept a token
+// without: iat and nbf are optional, sub often is.
+var claimConfidence = map[string]harnessx.Confidence{
+	"iat": harnessx.ConfidenceTentative,
+	"nbf": harnessx.ConfidenceTentative,
+	"sub": harnessx.ConfidenceFirm,
+}
+
 var Check = checkdef.NewVariantCheck(Def,
 	func(ctx context.Context, target harnessx.Target, variant string, store harnessx.ResultStore) (harnessx.Result, error) {
 		pctx := target.Data.(*checkbase.ProbeCtx)
@@ -37,7 +45,12 @@ var Check = checkdef.NewVariantCheck(Def,
 			return harnessx.Result{}, nil
 		}
 		token, err := exploit.RemoveClaims(pctx.TokenString, pctx.ResigningKey(), removed...)
-		return checkbase.SendToken(ctx, target, store, token, err)
+		result, err := checkbase.SendToken(ctx, target, store, token, err)
+		if pr, ok := harnessx.DataAs[checkbase.ProbeResult](result); ok && pr.Vulnerable {
+			pr.Confidence = checkbase.Lowest(pr.Confidence, claimConfidence[variant])
+			result.Data = pr
+		}
+		return result, err
 	},
 	checkdef.WithVariants(append(append([]string{}, RegisteredClaims...), VariantAll)...),
 	checkdef.WithSkip(checkbase.SkipUnlessResignable()),

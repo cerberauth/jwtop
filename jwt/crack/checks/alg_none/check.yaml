@@ -8,6 +8,7 @@ depends_on:
   - jwt.no_verification
   - jwt.null_signature
 findings: ["jwt-alg-none"]
+confidence: confirmed
 cost:
   requests: 1
   weight: light

@@ -91,3 +91,23 @@ func TestCheck_Run_Online_NewRequestSet_UsesBuilderForBaselineCapture(t *testing
 	assert.Equal(t, http.MethodPost, gotMethod)
 	assert.Contains(t, gotBody, "token=")
 }
+
+func TestCheck_Run_KeepsTheStatusOfABodyCutShort(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Length", "100")
+		w.WriteHeader(http.StatusUnauthorized)
+		_, _ = w.Write([]byte("short"))
+	}))
+	defer server.Close()
+	tokenString, err := jwtlib.NewWithClaims(jwtlib.SigningMethodHS256, jwtlib.MapClaims{"sub": "user1"}).SignedString([]byte("secret"))
+	require.NoError(t, err)
+	target := harnessx.Target{URL: server.URL, Data: &checkbase.ProbeCtx{TokenString: tokenString, Probe: probe.New(probe.WithMaxRetries(0))}}
+
+	result, err := baseline.Check.Run(context.Background(), target, harnessx.NewStaticResultStore())
+
+	require.NoError(t, err)
+	require.NoError(t, result.Err)
+	snap, ok := harnessx.DataAs[harnessx.Snapshot](result)
+	require.True(t, ok)
+	assert.Equal(t, http.StatusUnauthorized, snap.StatusCode)
+}

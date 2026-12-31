@@ -7,6 +7,7 @@ depends_on:
   - jwt.baseline
   - jwt.weak_secret
 findings: ["jwt-claims-not-validated"]
+confidence: confirmed
 cost:
   requests: 1
   weight: light

@@ -1,6 +1,7 @@
 package crack
 
 import (
+	"cmp"
 	"context"
 	"net/http"
 	"time"
@@ -284,6 +285,11 @@ func ProbeAll(ctx context.Context, tokenString string, opts ProbeOptions) ([]Pro
 		return nil, 0, err
 	}
 
+	confidences := make(map[harnessx.CheckID]harnessx.Confidence, len(checks))
+	for _, c := range checks {
+		confidences[c.ID] = c.Confidence
+	}
+
 	var results []ProbeResult
 	var baselineStatus int
 	for _, r := range summary.Results {
@@ -299,11 +305,13 @@ func ProbeAll(ctx context.Context, tokenString string, opts ProbeOptions) ([]Pro
 			if pr.Name == "" {
 				pr.Name = defs[r.CheckID].Name
 			}
+			pr.Confidence = cmp.Or(pr.Confidence, confidences[r.CheckID])
 			results = append(results, pr)
 		} else if pr, ok := checkbase.ResolveVariantResult(r.Attempts); ok {
 			if pr.Name == "" {
 				pr.Name = defs[r.CheckID].Name
 			}
+			pr.Confidence = cmp.Or(pr.Confidence, confidences[r.CheckID])
 			results = append(results, pr)
 		} else if r.Skipped {
 			results = append(results, ProbeResult{
