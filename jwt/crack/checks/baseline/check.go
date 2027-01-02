@@ -3,6 +3,7 @@ package baseline
 import (
 	"context"
 	_ "embed"
+	"io"
 	"strings"
 
 	"github.com/cerberauth/jwtop/findings"
@@ -47,8 +48,12 @@ func capture(ctx context.Context, target harnessx.Target, _ harnessx.ResultStore
 		if err != nil {
 			return harnessx.Snapshot{}, err
 		}
+		// only the status is compared: a body cut short does not fail the scan
+		body, _ := io.ReadAll(io.LimitReader(resp.Body, harnessx.MaxExchangeBodySize))
 		resp.Body.Close()
-		status = resp.StatusCode
+		exchange := harnessx.NewExchange(req, resp.StatusCode, resp.Header, body)
+		checkbase.MaskToken(exchange, pctx.InvalidToken)
+		return harnessx.Snapshot{StatusCode: resp.StatusCode, Data: exchange}, nil
 	}
 	return harnessx.Snapshot{StatusCode: status}, nil
 }

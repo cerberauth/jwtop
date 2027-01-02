@@ -6,6 +6,7 @@ tags:
 depends_on:
   - jwt.baseline
 findings: ["jwt-psychic-signature"]
+confidence: confirmed
 cost:
   requests: 1
   weight: light

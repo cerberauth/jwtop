@@ -25,6 +25,7 @@ func ResolveVariantResult(attempts []harnessx.Attempt) (pr ProbeResult, ok bool)
 			if attemptResult.Extra == "" {
 				attemptResult.Extra = "variant: " + a.Variant
 			}
+			attemptResult.Confidence = highestConfidence(attemptResult.Confidence, attempts)
 			return attemptResult, true
 		}
 		pr = attemptResult
@@ -33,4 +34,23 @@ func ResolveVariantResult(attempts []harnessx.Attempt) (pr ProbeResult, ok bool)
 		pr.Extra = "tried: " + strings.Join(tried, ", ")
 	}
 	return pr, ok
+}
+
+// highestConfidence returns the confidence of the most certain vulnerable
+// attempt, starting from the reported one. Empty means the check's default,
+// which no attempt goes above.
+func highestConfidence(reported harnessx.Confidence, attempts []harnessx.Attempt) harnessx.Confidence {
+	for _, a := range attempts {
+		pr, ok := a.Data.(ProbeResult)
+		if !ok || !pr.Vulnerable {
+			continue
+		}
+		if pr.Confidence == "" {
+			return ""
+		}
+		if !reported.AtLeast(pr.Confidence) {
+			reported = pr.Confidence
+		}
+	}
+	return reported
 }

@@ -5,6 +5,7 @@ tags:
   - claims
 depends_on: []
 findings: ["jwt-token-lifetime"]
+confidence: confirmed
 cost:
   requests: 0
   weight: light
