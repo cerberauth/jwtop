@@ -457,7 +457,11 @@ jwtop crack $TOKEN --url https://api.example.com/protected --token-in header --t
 jwtop crack $TOKEN --url https://api.example.com/protected --fuzz
 ```
 
-Exits `0` when at least one vulnerability was found, `1` when none were.
+Exits `0` when at least one vulnerability was found, `1` when none were. Only findings with at least the `--min-confidence` level count.
+
+Each finding carries a `confidence`: `confirmed` (verified, such as a cracked secret or a forged token accepted where an invalid one is rejected, or a plain fact of the token), `firm` (strong signal, not verified) or `tentative` (heuristic, or a legitimate API could answer the same, such as a claim-fuzzing divergence). `--min-confidence` is `firm` by default: `tentative` findings are left out of the terminal view, which says how many. `--output` and `--report-url` always get every finding.
+
+A probe whose response differs from the invalid token's is sent a second time, so a transient response is not reported; when it cannot be repeated, the finding is at most `firm`. Reports carry both exchanges as evidence, the probe's and the invalid token's, with tokens and credential headers masked.
 
 #### External cracking tools (john / hashcat)
 
