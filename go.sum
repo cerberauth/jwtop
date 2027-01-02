@@ -18,6 +18,8 @@ github.com/cenkalti/backoff/v7 v7.0.3 h1:oJlXCmDgfNcGYViwioz1cZ1kHebejP4OLfJ/gqM
 github.com/cenkalti/backoff/v7 v7.0.3/go.mod h1:qcKBGwsu4hpxHtQ8tWYsQ+ifzx2+sS+Xx/3jfe30lI8=
 github.com/cerberauth/harnessx v0.7.2-0.20270102110237-2b319a01b2c4 h1:uy10FkshVeT+dGGqaeMuyzKyeUmxiZ0bsldac1aonEo=
 github.com/cerberauth/harnessx v0.7.2-0.20270102110237-2b319a01b2c4/go.mod h1:7ggFPLbc6MgMU2Dw8AwdB3obI86r6qftkUOh5auuxhc=
+github.com/cerberauth/harnessx v0.7.2-0.20270102120809-8bb4b1331c94 h1:N8BMUTZmxyzQbzwed0viSFL1UtXRbzBqijnzQlonWDE=
+github.com/cerberauth/harnessx v0.7.2-0.20270102120809-8bb4b1331c94/go.mod h1:7ggFPLbc6MgMU2Dw8AwdB3obI86r6qftkUOh5auuxhc=
 github.com/cerberauth/reportx v0.5.1-0.20270102112406-d61169399642 h1:USmcbVERfTjtG47zaH8WipjS0cpY7aiA5TFBL1M8+0k=
 github.com/cerberauth/reportx v0.5.1-0.20270102112406-d61169399642/go.mod h1:aK4+Z96yCjTqZ8QjJsfsaoWbAvG7ix7bwQVwvGQkFEc=
 github.com/cerberauth/x v0.0.0-20270102112439-d70b664a7d16 h1:r/BSMrxK2MS7cCHeN5sgrPFmGgAo2+irwhclG0eYFfA=
