@@ -8,6 +8,7 @@ depends_on:
   - jwt.baseline
   - jwt.blank_secret
 findings: ["jwt-weak-secret"]
+confidence: confirmed
 cost:
   requests: 0
   weight: heavy

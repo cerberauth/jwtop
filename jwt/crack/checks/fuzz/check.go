@@ -10,6 +10,7 @@ import (
 	"context"
 	_ "embed"
 	"fmt"
+	"net/http"
 	"strings"
 
 	"github.com/cerberauth/jwtop/findings"
@@ -32,14 +33,19 @@ var Def = findings.Catalog.MustParseCheckDefYAML("fuzz", checkYAML)
 const maxFindings = 10
 
 // send builds and sends the probe request for token, returning its status
-// code and body.
-func send(ctx context.Context, pctx *checkbase.ProbeCtx, target harnessx.Target, token string) (int, []byte, error) {
+// code, body and exchange.
+func send(ctx context.Context, pctx *checkbase.ProbeCtx, target harnessx.Target, token string) (int, []byte, *harnessx.Exchange, error) {
 	req, err := checkbase.NewTokenRequest(ctx, target.URL, token, pctx.TokenLocation, pctx.NewRequest)
 	if err != nil {
-		return 0, nil, err
+		return 0, nil, nil, err
 	}
 	resp, err := probe.DoResponse(ctx, pctx.Probe.Client(), req)
-	return resp.StatusCode, resp.Body, err
+	if err != nil {
+		return 0, nil, nil, err
+	}
+	exchange := harnessx.NewExchange(req, resp.StatusCode, resp.Header, resp.Body)
+	checkbase.MaskToken(exchange, token)
+	return resp.StatusCode, resp.Body, exchange, nil
 }
 
 var Check = checkdef.NewCheck(Def,
@@ -57,7 +63,7 @@ var Check = checkdef.NewCheck(Def,
 		// mutation's response is compared against this rather than the
 		// global invalid-token baseline, since fuzzing is looking for
 		// deviations from normal behavior, not from a rejected token.
-		refStatus, refBody, err := send(ctx, pctx, target, pctx.TokenString)
+		refStatus, refBody, refExchange, err := send(ctx, pctx, target, pctx.TokenString)
 		if err != nil {
 			return harnessx.Result{}, err
 		}
@@ -72,6 +78,7 @@ var Check = checkdef.NewCheck(Def,
 		signWithSecret := pctx.IsHMAC && pctx.CrackedHMACSecret != ""
 
 		var findings []string
+		var proof *harnessx.Exchange
 		attempted := 0
 		for _, cm := range mutations {
 			if err := ctx.Err(); err != nil {
@@ -88,7 +95,7 @@ var Check = checkdef.NewCheck(Def,
 			if err != nil {
 				continue
 			}
-			status, body, err := send(ctx, pctx, target, token)
+			status, body, exchange, err := send(ctx, pctx, target, token)
 			if err != nil {
 				continue
 			}
@@ -96,6 +103,14 @@ var Check = checkdef.NewCheck(Def,
 
 			div := jwtfuzz.DetectReflecting(status, body, refStatus, len(refBody), cm.Mutation.Value)
 			if div.Any() && len(findings) < maxFindings {
+				// a divergence which does not repeat was transient
+				againStatus, againBody, _, err := send(ctx, pctx, target, token)
+				if err == nil && againStatus != http.StatusTooManyRequests && !jwtfuzz.DetectReflecting(againStatus, againBody, refStatus, len(refBody), cm.Mutation.Value).Any() {
+					continue
+				}
+				if proof == nil {
+					proof = exchange
+				}
 				findings = append(findings, fmt.Sprintf("%s=%s/%s (status %d: %s)", cm.Claim, cm.Mutation.Category, cm.Mutation.Name, status, div.String()))
 			}
 		}
@@ -110,6 +125,8 @@ var Check = checkdef.NewCheck(Def,
 			Vulnerable: true,
 			Payload:    fmt.Sprintf("%d mutations tried", attempted),
 			Extra:      fmt.Sprintf("%d/%d mutations diverged from baseline: %s", len(findings), attempted, strings.Join(findings, "; ")),
+			Exchange:   proof,
+			Baseline:   refExchange,
 		}), nil
 	},
 	checkdef.WithSkip(harnessx.SkipWhen(func(_ context.Context, target harnessx.Target, _ harnessx.ResultStore) string {

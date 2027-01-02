@@ -5,6 +5,7 @@ tags: []
 depends_on:
   - jwt.baseline
 findings: ["jwt-null-signature"]
+confidence: confirmed
 cost:
   requests: 1
   weight: light

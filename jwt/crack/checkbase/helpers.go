@@ -2,6 +2,7 @@ package checkbase
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 
 	"github.com/cerberauth/harnessx"
@@ -39,17 +40,78 @@ func NewTokenRequest(ctx context.Context, target string, token string, loc Token
 }
 
 // SendProbe sends token as the probe payload and compares the response to
-// the baseline stored under CheckIDBaseline. newRequest is optional (see
-// NewTokenRequest) and should be the check's ProbeCtx.NewRequest when set.
+// the baseline stored under CheckIDBaseline. A response differing from it is
+// requested a second time, to rule out a transient one. newRequest is optional
+// (see NewTokenRequest) and should be the check's ProbeCtx.NewRequest when set.
 func SendProbe(ctx context.Context, p *probe.Probe, target string, token string, loc TokenLocation, store harnessx.ResultStore, newRequest ...RequestBuilder) (harnessx.Result, error) {
-	current, vulnerable, err := harnessx.ProbeAndCompareBaseline(ctx, p, func(ctx context.Context) (*http.Request, error) {
-		return NewTokenRequest(ctx, target, token, loc, newRequest...)
-	}, store, CheckIDBaseline)
+	current, exchange, err := Capture(ctx, p, target, token, loc, newRequest...)
 	if err != nil {
 		return harnessx.Result{}, err
 	}
-	pr := ProbeResult{Payload: token, Status: current.StatusCode, Vulnerable: vulnerable}
+	// the exchange is kept whatever the verdict, for a check proving it elsewhere
+	pr := ProbeResult{Payload: token, Status: current.StatusCode, Exchange: exchange}
+	baseline, ok := harnessx.GetData[harnessx.Snapshot](store, CheckIDBaseline)
+	if !ok {
+		return harnessx.Result{}, fmt.Errorf("%w: check %q", harnessx.ErrNoBaseline, CheckIDBaseline)
+	}
+	if current.StatusCode == baseline.StatusCode {
+		return harnessx.DataResult(pr), nil
+	}
+
+	lowered := probeConfidence(current, store)
+	confidence, confirmed := harnessx.Confirm(lowered, func() (int, bool, error) {
+		again, _, err := Capture(ctx, p, target, token, loc, newRequest...)
+		if err != nil || again.StatusCode == baseline.StatusCode {
+			return again.StatusCode, false, err
+		}
+		// a differing but different answer is only as sure as the weaker one
+		if again.StatusCode != http.StatusTooManyRequests {
+			lowered = Lowest(lowered, probeConfidence(again, store))
+		}
+		return again.StatusCode, true, nil
+	})
+	if !confirmed {
+		return harnessx.DataResult(pr), nil
+	}
+	confidence = Lowest(confidence, lowered)
+
+	pr.Vulnerable, pr.Confidence = true, confidence
+	pr.Baseline, _ = baseline.Data.(*harnessx.Exchange)
 	return harnessx.DataResult(pr), nil
+}
+
+// Lowest returns the less certain of a and b, empty meaning the default of the
+// check, which nothing is above.
+func Lowest(a, b harnessx.Confidence) harnessx.Confidence {
+	switch {
+	case a == "":
+		return b
+	case b == "" || b.AtLeast(a):
+		return a
+	default:
+		return b
+	}
+}
+
+// probeConfidence lowers a response that differs from the baseline without
+// showing the token was accepted: only a success the invalid token did not get
+// keeps the check's confidence.
+func probeConfidence(current harnessx.Snapshot, store harnessx.ResultStore) harnessx.Confidence {
+	baseline, ok := harnessx.GetData[harnessx.Snapshot](store, CheckIDBaseline)
+	switch {
+	case !ok || isSuccess(baseline.StatusCode):
+		return harnessx.ConfidenceTentative
+	case isSuccess(current.StatusCode):
+		return ""
+	case current.StatusCode >= http.StatusMultipleChoices && current.StatusCode < http.StatusBadRequest:
+		return harnessx.ConfidenceFirm
+	default:
+		return harnessx.ConfidenceTentative
+	}
+}
+
+func isSuccess(status int) bool {
+	return status >= http.StatusOK && status < http.StatusMultipleChoices
 }
 
 func SkippedProbeResult(reason string) harnessx.Result {

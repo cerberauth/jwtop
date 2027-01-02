@@ -45,6 +45,9 @@ var Check = checkdef.NewCheck(Def, func(ctx context.Context, target harnessx.Tar
 	if pr, ok := harnessx.DataAs[checkbase.ProbeResult](result); ok && pr.Status == http.StatusForbidden {
 		pr.Vulnerable = false
 		result.Data = pr
+	} else if ok && pr.Vulnerable {
+		pr.Confidence = harnessx.ConfidenceTentative
+		result.Data = pr
 	}
 	return result, err
 }, checkdef.WithSkip(skip))

@@ -11,6 +11,7 @@ import (
 	"github.com/cerberauth/jwtop/jwt/crack/checkbase"
 	"github.com/cerberauth/jwtop/jwt/exploit"
 	jwtfuzz "github.com/cerberauth/jwtop/jwt/fuzz"
+	"github.com/cerberauth/reportx"
 	cobrareportx "github.com/cerberauth/x/cobrax/reportx"
 	"github.com/cerberauth/x/reportx/harnessreport"
 	"github.com/cerberauth/x/telemetryx"
@@ -166,6 +167,11 @@ Use only against systems you own or have explicit written permission to test.`,
 			return err
 		}
 
+		minConfidence, err := cobrareportx.MinConfidenceFromFlags(cmd)
+		if err != nil {
+			return err
+		}
+
 		switch harnessx.ShortCircuitMode(crackShortCircuit) {
 		case harnessx.ShortCircuitOff, harnessx.ShortCircuitShadow, harnessx.ShortCircuitOn:
 		default:
@@ -180,6 +186,7 @@ Use only against systems you own or have explicit written permission to test.`,
 			Checks:          crack.ReportChecks(),
 			BaselineCheckID: crack.BaselineCheckID,
 			ShowAllFindings: showAllFindings,
+			MinConfidence:   minConfidence,
 		})
 
 		metricsReporter := scanmetrics.New(ctx, scanmetrics.Config{
@@ -233,7 +240,7 @@ Use only against systems you own or have explicit written permission to test.`,
 
 		vulnerable := 0
 		for _, r := range results {
-			if r.Vulnerable {
+			if r.Vulnerable && reportx.Confidence(r.Confidence).AtLeast(minConfidence) {
 				vulnerable++
 			}
 		}
@@ -271,4 +278,5 @@ func init() {
 	registerExternalToolFlags(crackCmd, &crackExternalTools)
 	cobrareportx.RegisterFormatFlags(crackCmd)
 	cobrareportx.RegisterTransportFlags(crackCmd)
+	cobrareportx.RegisterConfidenceFlag(crackCmd)
 }

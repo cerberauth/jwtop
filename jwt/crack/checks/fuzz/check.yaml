@@ -8,6 +8,7 @@ depends_on:
   - jwt.baseline
   - jwt.weak_secret
 findings: ["jwt-claim-fuzzing"]
+confidence: tentative
 cost:
   requests: 30
   weight: heavy
